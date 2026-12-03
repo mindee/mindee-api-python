@@ -115,7 +115,7 @@
 <h2>Classification Parameters<a class="headerlink" href="#classification-parameters" title="Link to this heading"></a></h2>
 <dl class="py class">
 <dt class="sig sig-object py" id="mindee.v2.product.classification.params.classification_parameters.ClassificationParameters">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">ClassificationParameters</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model_id</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">alias</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">webhook_ids</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">polling_options</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">close_file</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#mindee.v2.product.classification.params.classification_parameters.ClassificationParameters" title="Link to this definition"></a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">ClassificationParameters</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model_id</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">alias</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">webhook_ids</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">polling_options</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">close_file</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">extraction_text_context</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#mindee.v2.product.classification.params.classification_parameters.ClassificationParameters" title="Link to this definition"></a></dt>
 <dd><p>Parameters for sending a file to a Classification product.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -125,6 +125,7 @@
 <li><p><strong>webhook_ids</strong> (<em>list</em><em>[</em><em>str</em><em>] </em><em>| </em><em>None</em>)</p></li>
 <li><p><strong>polling_options</strong> (<a class="reference internal" href="../../../client_options.html#mindee.client_options.polling_options.PollingOptions" title="mindee.client_options.polling_options.PollingOptions"><em>PollingOptions</em></a><em> | </em><em>None</em>)</p></li>
 <li><p><strong>close_file</strong> (<em>bool</em>)</p></li>
+<li><p><strong>extraction_text_context</strong> (<em>str</em><em> | </em><em>None</em>)</p></li>
 </ul>
 </dd>
 </dl>
@@ -165,6 +166,12 @@ If set, it will be included in the job and result responses.</p>
 <dt class="sig sig-object py" id="mindee.v2.product.classification.params.classification_parameters.ClassificationParameters.close_file">
 <span class="sig-name descname"><span class="pre">close_file</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">bool</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">True</span></span><a class="headerlink" href="#mindee.v2.product.classification.params.classification_parameters.ClassificationParameters.close_file" title="Link to this definition"></a></dt>
 <dd><p>Whether to close the file after uploading. Default: True.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="mindee.v2.product.classification.params.classification_parameters.ClassificationParameters.extraction_text_context">
+<span class="sig-name descname"><span class="pre">extraction_text_context</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#mindee.v2.product.classification.params.classification_parameters.ClassificationParameters.extraction_text_context" title="Link to this definition"></a></dt>
+<dd><p>Pass additional context to the extraction model chained to this utility inference.</p>
 </dd></dl>
 
 <dl class="py attribute">
