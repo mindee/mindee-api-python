@@ -1,5 +1,10 @@
 # Mindee Python Client Library Changelog
 
+## v5.6.0 - 2026-12-03
+### Changes
+* :sparkles: pass text context to chained model
+* :sparkles: add sort_code to v1 invoice
+
 ## v5.5.0 - 2026-11-20
 ### Changes
 * :sparkles: load RAG annotation from file
