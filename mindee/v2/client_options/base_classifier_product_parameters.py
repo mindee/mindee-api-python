@@ -4,7 +4,7 @@ from mindee.v2.client_options.base_product_parameters import BaseProductParamete
 
 
 @dataclass
-class BaseClassificationProductParameters(BaseProductParameters):
+class BaseClassifierProductParameters(BaseProductParameters):
     """Base parameters for classification-based products."""
 
     extraction_text_context: str | None = None
