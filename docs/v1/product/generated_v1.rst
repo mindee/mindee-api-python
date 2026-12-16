@@ -15,7 +15,7 @@ Generated V1
 .. autoclass:: mindee.v1.product.generated.generated_v1.GeneratedV1
     :members:
     :inherited-members:
-    
+
 .. autoclass:: mindee.v1.product.generated.generated_v1.GeneratedV1Document
     :members:
     :inherited-members:

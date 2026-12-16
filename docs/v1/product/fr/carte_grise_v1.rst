@@ -9,7 +9,7 @@ Carte Grise V1
 .. autoclass:: mindee.v1.product.fr.carte_grise.carte_grise_v1.CarteGriseV1
     :members:
     :inherited-members:
-    
+
 .. autoclass:: mindee.v1.product.fr.carte_grise.carte_grise_v1_document.CarteGriseV1Document
     :members:
     :inherited-members:

@@ -9,7 +9,7 @@ Bank Account Details V2
 .. autoclass:: mindee.v1.product.fr.bank_account_details.bank_account_details_v2.BankAccountDetailsV2
     :members:
     :inherited-members:
-    
+
 .. autoclass:: mindee.v1.product.fr.bank_account_details.bank_account_details_v2_document.BankAccountDetailsV2Document
     :members:
     :inherited-members:

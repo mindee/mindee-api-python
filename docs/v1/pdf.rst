@@ -13,4 +13,3 @@ PDF Extractor
 .. autoclass:: mindee.v1.pdf.pdf_extractor.PDFExtractor
     :members:
     :inherited-members:
-

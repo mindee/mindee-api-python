@@ -7,4 +7,3 @@ Mindee Errors
     :inherited-members:
     :members:
     :undoc-members:
-

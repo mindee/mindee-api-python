@@ -13,4 +13,3 @@ Mindee Product Error
 .. autoclass:: mindee.v1.error.mindee_product_error.MindeeProductError
     :members:
     :inherited-members:
-

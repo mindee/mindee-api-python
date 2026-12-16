@@ -9,7 +9,7 @@ Custom V1
 .. autoclass:: mindee.v1.product.custom.custom_v1.CustomV1
     :members:
     :inherited-members:
-    
+
 .. autoclass:: mindee.v1.product.custom.custom_v1.CustomV1Document
     :members:
     :inherited-members:

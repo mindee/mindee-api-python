@@ -9,7 +9,7 @@ Invoice Splitter V1
 .. autoclass:: mindee.v1.product.invoice_splitter.invoice_splitter_v1.InvoiceSplitterV1
     :members:
     :inherited-members:
-    
+
 .. autoclass:: mindee.v1.product.invoice_splitter.invoice_splitter_v1_document.InvoiceSplitterV1Document
     :members:
     :inherited-members:

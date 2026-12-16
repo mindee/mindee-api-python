@@ -66,18 +66,16 @@ While the prerequisites above must be satisfied prior to having your pull reques
 
 ### Git Commit Messages
 
-* Use the present tense ("Add feature" not "Added feature")
-* Use the imperative mood ("Move cursor to..." not "Moves cursor to...")
-* Limit the first line to 72 characters or less
-* Reference issues and pull requests liberally after the first line
-* Please prefix your commit message with `chg:`, `new:` or `fix:` according to the content
-* Consider starting the commit message with an applicable emoji, see [gitmoji](https://gitmoji.carloscuesta.me/) as a reference.
+* Start the message with the [gitmoji](https://gitmoji.dev/) that fits the change, followed by a short description in lowercase
+* Use the present tense ("add feature" not "added feature")
+* Use the imperative mood ("move cursor to..." not "moves cursor to...")
+* Limit the first line to 72 characters or fewer
 
-Example:
+Examples:
 
-* chg: :pencil: Add usage section in README
-* new: :sparkles: Add CONTRIBUTING file in repository
-* fix: :bug: MyComponent - Prevent MouseEvent from firing unexpectedly
+* :memo: add usage section in README
+* :sparkles: add support for split extraction
+* :bug: fix page index out of range on multi-page crops
 
 ### Python Styleguide
 

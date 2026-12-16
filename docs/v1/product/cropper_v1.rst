@@ -9,7 +9,7 @@ Cropper V1
 .. autoclass:: mindee.v1.product.cropper.cropper_v1.CropperV1
     :members:
     :inherited-members:
-    
+
 .. autoclass:: mindee.v1.product.cropper.cropper_v1_document.CropperV1Document
     :members:
     :inherited-members:

@@ -9,7 +9,7 @@ Invoice V4
 .. autoclass:: mindee.v1.product.invoice.invoice_v4.InvoiceV4
     :members:
     :inherited-members:
-    
+
 .. autoclass:: mindee.v1.product.invoice.invoice_v4_document.InvoiceV4Document
     :members:
     :inherited-members:

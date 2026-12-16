@@ -7,4 +7,3 @@ Image Helpers
     :inherited-members:
     :members:
     :undoc-members:
-

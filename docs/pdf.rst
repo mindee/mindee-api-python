@@ -7,4 +7,3 @@ PDF Helpers
     :inherited-members:
     :members:
     :undoc-members:
-

@@ -9,7 +9,7 @@ Receipt V5
 .. autoclass:: mindee.v1.product.receipt.receipt_v5.ReceiptV5
     :members:
     :inherited-members:
-    
+
 .. autoclass:: mindee.v1.product.receipt.receipt_v5_document.ReceiptV5Document
     :members:
     :inherited-members:

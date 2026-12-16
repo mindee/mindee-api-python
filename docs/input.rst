@@ -6,4 +6,3 @@ Mindee Input
     :inherited-members:
     :members:
     :undoc-members:
-
