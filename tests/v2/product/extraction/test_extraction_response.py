@@ -1,7 +1,6 @@
-import json
-
 import pytest
 
+from mindee.input import LocalResponse
 from mindee.v2 import ExtractionResponse
 from mindee.v2.parsing.inference.field import (
     FieldConfidence,
@@ -10,332 +9,536 @@ from mindee.v2.parsing.inference.field import (
     ObjectField,
     SimpleField,
 )
+from mindee.v2.parsing.inference.field.base_field import FieldType
 from mindee.v2.parsing.inference.inference_active_options import InferenceActiveOptions
 from mindee.v2.parsing.inference.inference_file import InferenceFile
+from mindee.v2.parsing.inference.inference_job import InferenceJob
 from mindee.v2.parsing.inference.inference_model import InferenceModel
 from mindee.v2.parsing.inference.rag_metadata import RAGMetadata
+from mindee.v2.parsing.inference.raw_text import RawText
+from mindee.v2.parsing.inference.raw_text_page import RawTextPage
 from mindee.v2.product.extraction import ExtractionInference
 from tests.utils import V2_PRODUCT_PATH
-from tests.v2.product.utils import get_product_samples
+
+
+def _load_response(file_path: str) -> ExtractionResponse:
+    local_response = LocalResponse(V2_PRODUCT_PATH / "extraction" / file_path)
+    return local_response.deserialize_response(ExtractionResponse)
+
+
+def _test_simple_field_string(field: SimpleField) -> None:
+    assert field is not None
+    assert field.value == field.string_value
+    with pytest.raises(ValueError, match="not a number"):
+        _ = field.float_value
+    with pytest.raises(ValueError, match="not a boolean"):
+        _ = field.boolean_value
+    assert isinstance(field.locations, list)
+
+
+def _test_object_sub_field_simple_string(
+    field_name: str, sub_field: SimpleField
+) -> None:
+    assert field_name.startswith("subfield_")
+    _test_simple_field_string(sub_field)
 
 
 @pytest.mark.v2
-def test_deep_nested_fields():
-    json_sample, _ = get_product_samples(
-        product="extraction", file_name="deep_nested_fields"
-    )
-    response = ExtractionResponse(json_sample)
-    assert isinstance(response.inference, ExtractionInference)
-    assert isinstance(response.inference.result.fields["field_simple"], SimpleField)
-    assert isinstance(response.inference.result.fields["field_object"], ObjectField)
-    assert isinstance(
-        response.inference.result.fields.get_object_field(
-            "field_object"
-        ).get_list_field("sub_object_list"),
-        ListField,
-    )
-    assert isinstance(
-        response.inference.result.fields.get_object_field(
-            "field_object"
-        ).get_object_field("sub_object_object"),
-        ObjectField,
-    )
+def test_financial_document_when_empty_must_have_valid_properties():
+    """All properties are valid."""
+    response = _load_response("financial_document/blank.json")
     fields = response.inference.result.fields
-    assert isinstance(fields.get_object_field("field_object"), ObjectField)
-    assert isinstance(
-        fields.get_object_field("field_object").get_simple_field("sub_object_simple"),
-        SimpleField,
-    )
-    assert isinstance(
-        fields.get_object_field("field_object").get_list_field("sub_object_list"),
-        ListField,
-    )
-    assert isinstance(
-        fields.get_object_field("field_object").get_object_field("sub_object_object"),
-        ObjectField,
-    )
-    assert len(fields.get_object_field("field_object").simple_fields) == 1
-    assert len(fields.get_object_field("field_object").list_fields) == 1
-    assert len(fields.get_object_field("field_object").object_fields) == 1
-    assert isinstance(
-        fields.get_object_field("field_object")
-        .fields.get_object_field("sub_object_object")
-        .fields,
-        dict,
-    )
-    assert isinstance(
-        fields.get_object_field("field_object")
-        .fields.get_object_field("sub_object_object")
-        .fields.get_list_field("sub_object_object_sub_object_list"),
-        ListField,
-    )
-    assert isinstance(
-        fields.get_object_field("field_object")
-        .fields.get_object_field("sub_object_object")
-        .fields.get_list_field("sub_object_object_sub_object_list")
-        .items,
-        list,
-    )
-    assert isinstance(
-        fields.get_object_field("field_object")
-        .fields.get_object_field("sub_object_object")
-        .fields.get_list_field("sub_object_object_sub_object_list")
-        .items[0],
-        ObjectField,
-    )
-    assert isinstance(
-        fields.get_object_field("field_object")
-        .fields.get_object_field("sub_object_object")
-        .fields.get_list_field("sub_object_object_sub_object_list")
-        .items[0]
-        .fields.get_simple_field("sub_object_object_sub_object_list_simple"),
-        SimpleField,
+
+    assert len(fields) == 21, "Expected 21 fields"
+
+    taxes_list = fields.get_list_field("taxes")
+    assert taxes_list is not None, "'taxes' must be a ListField"
+    assert len(taxes_list.items) == 0, "'taxes' list must be empty"
+
+    supplier_obj = fields.get_object_field("supplier_address")
+    assert supplier_obj is not None, "'supplier_address' must be an ObjectField"
+
+    getters = {
+        FieldType.LIST: fields.get_list_field,
+        FieldType.OBJECT: fields.get_object_field,
+        FieldType.SIMPLE: fields.get_simple_field,
+    }
+    for key, value in fields.items():
+        if value is None:
+            continue
+        for field_type, getter in getters.items():
+            if value.field_type == field_type:
+                assert getter(key) is value, f"{key} - {field_type.value} expected"
+            else:
+                with pytest.raises(ValueError, match=f"Field {key} is not"):
+                    getter(key)
+
+
+@pytest.mark.v2
+def test_financial_document_when_complete_must_have_valid_properties():
+    """Every exposed property is valid and consistent."""
+    response = _load_response("financial_document/complete.json")
+    inference = response.inference
+    assert isinstance(inference, ExtractionInference)
+    assert inference.id == "12345678-1234-1234-1234-123456789abc"
+
+    job = inference.job
+    assert isinstance(job, InferenceJob)
+    assert job.id == "12345678-1234-1234-1234-jobid1234567"
+
+    model = inference.model
+    assert isinstance(model, InferenceModel), "Model must not be null"
+    assert model.id == "12345678-1234-1234-1234-123456789abc"
+
+    file = inference.file
+    assert isinstance(file, InferenceFile)
+    assert file.name == "complete.jpg"
+    assert file.page_count == 1
+    assert file.mime_type == "image/jpeg"
+    assert file.alias is None
+
+    fields = inference.result.fields
+    assert len(fields) == 21
+    assert not inference.result.raw_text
+
+    date = fields.get_simple_field("date")
+    assert date.value == "2019-11-02"
+
+    # list of objects
+    taxes_list = fields.get_list_field("taxes")
+    assert taxes_list is not None
+    assert len(taxes_list.items) == 1
+    tax_item_obj = taxes_list.object_items[0]
+    assert tax_item_obj is not None
+    assert len(tax_item_obj.fields) == 3
+    base_tax = tax_item_obj.fields.get_simple_field("base")
+    assert base_tax.value == 31.5
+    assert base_tax.float_value == 31.5
+    assert str(taxes_list)
+
+    # single object
+    supplier_obj = fields.get_object_field("supplier_address")
+    assert supplier_obj is not None
+    assert len(supplier_obj.fields) == 9
+    country = supplier_obj.fields.get_simple_field("country")
+    assert country is not None
+    assert country.value == "USA"
+    assert str(country) == "USA"
+    assert str(supplier_obj)
+
+    customer_addr = fields.get_object_field("customer_address")
+    city = customer_addr.fields.get_simple_field("city")
+    assert city.value == "New York", "City mismatch"
+
+    active_options = inference.active_options
+    assert isinstance(active_options, InferenceActiveOptions)
+    assert active_options.confidence is False
+    assert active_options.rag is False
+    assert active_options.raw_text is False
+    assert active_options.text_context is False
+    assert active_options.polygon is False
+
+
+@pytest.mark.v2
+def test_financial_document_with_coordinates_must_expose_polygon_and_confidence_comparisons():
+    """Exposes polygon coordinates and confidence comparisons."""
+    response = _load_response("financial_document/complete_with_coordinates.json")
+    assert response.inference is not None
+
+    date_field = response.inference.result.fields.get_simple_field("date")
+    assert date_field.locations is not None
+    assert date_field.locations[0] is not None
+    assert date_field.locations[0].page == 0
+
+    polygon = date_field.locations[0].polygon
+    coords = list(polygon)
+    assert len(coords) == 4
+
+    assert coords[0].x == pytest.approx(0.948979073166918, abs=1e-9)
+    assert coords[0].y == pytest.approx(0.23097924535067715, abs=1e-9)
+
+    assert coords[1].x == pytest.approx(0.85422, abs=1e-9)
+    assert coords[1].y == pytest.approx(0.230072, abs=1e-9)
+
+    assert coords[2].x == pytest.approx(0.8540899268330819, abs=1e-9)
+    assert coords[2].y == pytest.approx(0.24365775464932288, abs=1e-9)
+
+    assert coords[3].x == pytest.approx(0.948849, abs=1e-9)
+    assert coords[3].y == pytest.approx(0.244565, abs=1e-9)
+
+    confidence = date_field.confidence
+    assert confidence == FieldConfidence.MEDIUM
+    assert str(confidence) == "Medium"
+    assert int(confidence) == 2
+
+    assert confidence > FieldConfidence.LOW
+    assert confidence >= FieldConfidence.LOW
+    assert confidence >= FieldConfidence.MEDIUM
+    assert confidence <= FieldConfidence.MEDIUM
+    assert confidence <= FieldConfidence.CERTAIN
+    assert confidence < FieldConfidence.CERTAIN
+
+
+@pytest.mark.v2
+def test_deep_nested_fields_must_expose_correct_types():
+    """All nested structures are typed correctly."""
+    response = _load_response("deep_nested_fields.json")
+    inference = response.inference
+    assert isinstance(inference, ExtractionInference)
+
+    root = inference.result.fields
+    assert isinstance(root.get_simple_field("field_simple"), SimpleField)
+    assert isinstance(root.get_object_field("field_object"), ObjectField)
+
+    field_object = root.get_object_field("field_object")
+    assert isinstance(field_object.get_object_field("sub_object_object"), ObjectField)
+    lvl1 = field_object.fields
+    assert isinstance(lvl1.get_list_field("sub_object_list"), ListField)
+    assert isinstance(lvl1.get_object_field("sub_object_object"), ObjectField)
+    assert len(lvl1.get_object_field("sub_object_object").list_fields) == 1
+    assert len(lvl1.get_object_field("sub_object_object").object_fields) == 1
+    assert (
+        len(
+            lvl1.get_object_field("sub_object_object")
+            .get_list_field("sub_object_object_sub_object_list")
+            .items
+        )
+        == 1
     )
     assert (
-        fields.get_object_field("field_object")
-        .fields.get_object_field("sub_object_object")
-        .fields.get_list_field("sub_object_object_sub_object_list")
-        .items[0]
-        .fields.get_simple_field("sub_object_object_sub_object_list_simple")
-        .value
-        == "value_9"
+        lvl1.get_object_field("sub_object_object")
+        .get_simple_field("sub_object_object_sub_object_simple")
+        .string_value
+        == "value_6"
     )
+
+    sub_object_object = lvl1.get_object_field("sub_object_object")
+    lvl2 = sub_object_object.fields
+    assert isinstance(
+        lvl2.get_list_field("sub_object_object_sub_object_list"), ListField
+    )
+
+    nested_list = lvl2.get_list_field("sub_object_object_sub_object_list")
+    items = nested_list.items
+    assert len(items) > 0
+    assert isinstance(items[0], ObjectField)
+
+    first_item = nested_list.object_items[0]
+    deep_simple = first_item.fields.get_simple_field(
+        "sub_object_object_sub_object_list_simple"
+    )
+    assert deep_simple.value == "value_9"
 
 
 @pytest.mark.v2
-def test_standard_field_types():
-    json_sample, rst_sample = get_product_samples(
-        product="extraction", file_name="standard_field_types"
-    )
-    response = ExtractionResponse(json_sample)
-    assert isinstance(response.inference, ExtractionInference)
+def test_standard_field_types_must_expose_file_values():
+    """File properties are exposed."""
+    response = _load_response("standard_field_types.json")
+    inference = response.inference
+    assert isinstance(inference, ExtractionInference)
 
-    field_simple_string = response.inference.result.fields.get_simple_field(
-        "field_simple_string"
-    )
-    assert isinstance(field_simple_string, SimpleField)
-    assert field_simple_string.value == "field_simple_string-value"
+    file = inference.file
+    assert isinstance(file, InferenceFile)
+    assert file.name == "test-file-name.jpg"
+    assert file.mime_type == "image/jpeg"
+    assert file.page_count == 1
+    assert file.alias is None
+
+
+@pytest.mark.v2
+def test_standard_field_types_must_expose_simple_field_values():
+    """Simple fields are recognised."""
+    response = _load_response("standard_field_types.json")
+    inference = response.inference
+    assert isinstance(inference, ExtractionInference)
+
+    fields = inference.result.fields
+
+    assert isinstance(fields.get_simple_field("field_simple_string"), SimpleField)
+
+    field_simple_string = fields.get_simple_field("field_simple_string")
+    _test_simple_field_string(field_simple_string)
     assert field_simple_string.confidence == FieldConfidence.CERTAIN
+    assert len(field_simple_string.locations) == 1
     assert str(field_simple_string) == "field_simple_string-value"
 
-    field_simple_int = response.inference.result.fields["field_simple_int"]
-    assert isinstance(field_simple_int, SimpleField)
-    assert isinstance(field_simple_int.value, float)
-
-    field_simple_float = response.inference.result.fields["field_simple_float"]
-    assert isinstance(field_simple_float, SimpleField)
+    field_simple_float = fields.get_simple_field("field_simple_float")
+    assert field_simple_float is not None
     assert isinstance(field_simple_float.value, float)
+    assert field_simple_float.value == field_simple_float.float_value
+    assert field_simple_float.float_value == 1.1
+    with pytest.raises(ValueError, match="not a string"):
+        _ = field_simple_float.string_value
+    with pytest.raises(ValueError, match="not a boolean"):
+        _ = field_simple_float.boolean_value
+    assert field_simple_float.confidence == FieldConfidence.HIGH
 
-    field_simple_bool = response.inference.result.fields["field_simple_bool"]
-    assert isinstance(field_simple_bool, SimpleField)
-    assert field_simple_bool.value is True
+    field_simple_int = fields.get_simple_field("field_simple_int")
+    assert field_simple_int is not None
+    assert isinstance(field_simple_int.value, float)
+    assert field_simple_int.value == field_simple_int.float_value
+    assert field_simple_int.float_value == 12.0
+    assert field_simple_int.confidence == FieldConfidence.MEDIUM
+    with pytest.raises(ValueError, match="not a string"):
+        _ = field_simple_int.string_value
+
+    field_simple_zero = fields.get_simple_field("field_simple_zero")
+    assert field_simple_zero is not None
+    assert field_simple_zero.confidence == FieldConfidence.LOW
+    assert isinstance(field_simple_zero.value, float)
+    assert field_simple_zero.float_value == 0.0
+    with pytest.raises(ValueError, match="not a string"):
+        _ = field_simple_zero.string_value
+    with pytest.raises(ValueError, match="not a boolean"):
+        _ = field_simple_zero.boolean_value
+
+    field_simple_bool = fields.get_simple_field("field_simple_bool")
+    assert field_simple_bool is not None
+    assert isinstance(field_simple_bool.value, bool)
+    assert field_simple_bool.value == field_simple_bool.boolean_value
     assert str(field_simple_bool) == "True"
+    with pytest.raises(ValueError, match="not a string"):
+        _ = field_simple_bool.string_value
+    with pytest.raises(ValueError, match="not a number"):
+        _ = field_simple_bool.float_value
 
-    field_simple_null = response.inference.result.fields["field_simple_null"]
-    assert isinstance(field_simple_null, SimpleField)
+    field_simple_null = fields.get_simple_field("field_simple_null")
+    assert field_simple_null is not None
     assert field_simple_null.value is None
+    assert field_simple_null.string_value is None
+    assert field_simple_null.boolean_value is None
+    assert field_simple_null.float_value is None
     assert str(field_simple_null) == ""
 
-    assert rst_sample == str(response)
+
+@pytest.mark.v2
+def test_standard_field_types_must_expose_simple_list_field_values():
+    """Simple list fields are recognised."""
+    response = _load_response("standard_field_types.json")
+    inference = response.inference
+    assert isinstance(inference, ExtractionInference)
+
+    fields = inference.result.fields
+
+    list_field = fields.get_list_field("field_simple_list")
+    assert list_field is not None
+
+    # Low level access
+    items = list_field.items
+    assert len(items) == 2
+    first_item = items[0]
+    assert isinstance(first_item, SimpleField)
+    assert first_item.confidence == FieldConfidence.MEDIUM
+    assert isinstance(first_item.value, str)
+    for item in items:
+        assert isinstance(item, SimpleField)
+        _test_simple_field_string(item)
+        assert len(item.locations) == 1
+
+    # High level (typed) access
+    simple_items = list_field.simple_items
+    assert len(simple_items) == 2
+    first_simple_item = simple_items[0]
+    assert first_simple_item.confidence == FieldConfidence.MEDIUM
+    for item_field in simple_items:
+        _test_simple_field_string(item_field)
+        assert len(item_field.locations) == 1
+
+    with pytest.raises(ValueError, match="not an object field"):
+        _ = list_field.object_items
 
 
 @pytest.mark.v2
-def test_standard_field_object():
-    json_sample, _ = get_product_samples(
-        product="extraction", file_name="standard_field_types"
-    )
-    response = ExtractionResponse(json_sample)
+def test_standard_field_types_must_expose_object_field_values():
+    """Simple / object / list variants are recognised."""
+    response = _load_response("standard_field_types.json")
+    inference = response.inference
+    assert isinstance(inference, ExtractionInference)
 
-    object_field = response.inference.result.fields["field_object"]
-    assert isinstance(object_field, ObjectField)
+    fields = inference.result.fields
 
-    sub_fields = object_field.fields
-    assert isinstance(sub_fields, InferenceFields)
-    assert len(sub_fields) == 2
+    field_object = fields.get_object_field("field_object")
+    assert field_object is not None
 
-    subfield_1 = sub_fields["subfield_1"]
-    assert isinstance(subfield_1, SimpleField)
+    sub_fields_dynamic = field_object.fields
+    assert isinstance(sub_fields_dynamic, InferenceFields)
+    assert len(sub_fields_dynamic) == 2
+    dynamic_subfield_1 = sub_fields_dynamic.get_simple_field("subfield_1")
+    assert isinstance(dynamic_subfield_1.value, str)
+    assert dynamic_subfield_1.confidence == FieldConfidence.HIGH
+    for field_name, value in sub_fields_dynamic.items():
+        assert isinstance(value, SimpleField)
+        _test_object_sub_field_simple_string(field_name, value)
 
-    for field_name, sub_field in sub_fields.items():
-        assert field_name.startswith("subfield_")
-        assert isinstance(sub_field, SimpleField)
-
-
-@pytest.mark.v2
-def test_standard_field_object_list():
-    json_sample, _ = get_product_samples(
-        product="extraction", file_name="standard_field_types"
-    )
-    response = ExtractionResponse(json_sample)
-    assert isinstance(response.inference, ExtractionInference)
-
-    field_object_list = response.inference.result.fields["field_object_list"]
-    assert isinstance(field_object_list, ListField)
-    assert len(field_object_list.items) == 2
-    for object_field in field_object_list.object_items:
-        assert isinstance(object_field, ObjectField)
+    sub_fields_simple = field_object.simple_fields
+    assert len(sub_fields_simple) == 2
+    simple_subfield_1 = sub_fields_simple["subfield_1"]
+    assert simple_subfield_1.confidence == FieldConfidence.HIGH
+    for field_name, sub_field in sub_fields_simple.items():
+        _test_object_sub_field_simple_string(field_name, sub_field)
 
 
 @pytest.mark.v2
-def test_standard_field_simple_list():
-    json_sample, _ = get_product_samples(
-        product="extraction", file_name="standard_field_types"
-    )
-    response = ExtractionResponse(json_sample)
-    assert isinstance(response.inference, ExtractionInference)
+def test_standard_field_types_must_expose_object_list_field_values():
+    """Object list fields are recognised."""
+    response = _load_response("standard_field_types.json")
+    inference = response.inference
+    assert isinstance(inference, ExtractionInference)
 
-    field_simple_list = response.inference.result.fields["field_simple_list"]
-    assert isinstance(field_simple_list, ListField)
-    assert len(field_simple_list.simple_items) == 2
-    for object_field in field_simple_list.simple_items:
-        assert isinstance(object_field, SimpleField)
+    fields = inference.result.fields
 
+    list_field = fields.get_list_field("field_object_list")
+    assert list_field is not None
 
-@pytest.mark.v2
-def test_raw_texts():
-    json_sample, _ = get_product_samples(product="extraction", file_name="raw_texts")
-    response = ExtractionResponse(json_sample)
-    assert isinstance(response.inference, ExtractionInference)
-
-    assert response.inference.result.raw_text
-    assert len(response.inference.result.raw_text.pages) == 2
+    items = list_field.items
+    assert len(items) == 2
+    first_item = items[0]
+    assert isinstance(first_item, ObjectField)
     assert (
-        response.inference.result.raw_text.pages[0].content
-        == "This is the raw text of the first page..."
+        first_item.fields.get_simple_field("subfield_1").confidence
+        == FieldConfidence.LOW
     )
-    assert response.inference.active_options.raw_text is True
+    for item in items:
+        assert isinstance(item, ObjectField)
+        assert len(item.fields) == 2
 
-
-@pytest.mark.v2
-def test_rag_metadata_when_matched():
-    """RAG metadata when matched."""
-    json_sample, _ = get_product_samples(product="extraction", file_name="rag_matched")
-    response = ExtractionResponse(json_sample)
-    rag = response.inference.result.rag
-    assert isinstance(rag, RAGMetadata)
-    assert rag.retrieved_document_id == "12345abc-1234-1234-1234-123456789abc"
-    assert response.inference.active_options.rag is True
-
-
-@pytest.mark.v2
-def test_rag_metadata_when_not_matched():
-    """RAG metadata when not matched."""
-    json_sample, _ = get_product_samples(
-        product="extraction", file_name="rag_not_matched"
-    )
-    response = ExtractionResponse(json_sample)
-    rag = response.inference.result.rag
-    assert isinstance(rag, RAGMetadata)
-    assert rag.retrieved_document_id is None
-    assert response.inference.active_options.rag is True
-
-
-@pytest.mark.v2
-def test_full_inference_response():
-    json_sample, _ = get_product_samples(
-        product="extraction/financial_document", file_name="complete"
-    )
-    response = ExtractionResponse(json_sample)
-
-    assert isinstance(response.inference, ExtractionInference)
-    assert response.inference.id == "12345678-1234-1234-1234-123456789abc"
-    assert isinstance(
-        response.inference.result.fields.get_simple_field("date"), SimpleField
-    )
+    object_items = list_field.object_items
+    assert len(object_items) == 2
+    first_object_item = object_items[0]
     assert (
-        response.inference.result.fields.get_simple_field("date").value == "2019-11-02"
+        first_object_item.simple_fields["subfield_1"].confidence == FieldConfidence.LOW
     )
-    assert isinstance(
-        response.inference.result.fields.get_list_field("taxes"), ListField
-    )
-    assert isinstance(
-        response.inference.result.fields.get_list_field("taxes").items[0], ObjectField
-    )
-    assert (
-        response.inference.result.fields.get_object_field("customer_address")
-        .fields.get_simple_field("city")
-        .value
-        == "New York"
-    )
-    assert (
-        response.inference.result.fields.get_list_field("taxes")
-        .items[0]
-        .fields.get_simple_field("base")
-        .value
-        == 31.5
-    )
+    for item_field in object_items:
+        assert item_field is not None
+        item_fields = item_field.simple_fields
+        assert len(item_fields) == 2
+        item_sub_fields = item_field.fields
+        item_subfield_1 = item_sub_fields.get_simple_field("subfield_1")
+        assert isinstance(item_subfield_1.value, str)
+        for field_name, subfield in item_fields.items():
+            _test_object_sub_field_simple_string(field_name, subfield)
 
-    assert isinstance(response.inference.model, InferenceModel)
-    assert response.inference.model.id == "12345678-1234-1234-1234-123456789abc"
-
-    assert isinstance(response.inference.file, InferenceFile)
-    assert response.inference.file.name == "complete.jpg"
-    assert response.inference.file.page_count == 1
-    assert response.inference.file.mime_type == "image/jpeg"
-    assert not response.inference.file.alias
-    assert not response.inference.result.raw_text
+    with pytest.raises(ValueError, match="not a simple field"):
+        _ = list_field.simple_items
 
 
 @pytest.mark.v2
-def test_field_locations_and_confidence() -> None:
-    """
-    Validate that the first location polygon for the ``date`` field is correctly
-    deserialized together with the associated confidence level.
-    """
-    json_sample, _ = get_product_samples(
-        product="extraction/financial_document", file_name="complete_with_coordinates"
-    )
+def test_standard_field_types_must_have_locations():
+    """Confidence and locations are usable."""
+    response = _load_response("standard_field_types.json")
+    inference = response.inference
+    assert isinstance(inference, ExtractionInference)
 
-    response = ExtractionResponse(json_sample)
+    fields = inference.result.fields
 
-    date_field: SimpleField = response.inference.result.fields.get_simple_field("date")
+    field_simple_string = fields.get_simple_field("field_simple_string")
+    confidence = field_simple_string.confidence
+    is_certain = confidence == FieldConfidence.CERTAIN
+    assert is_certain
+    assert int(confidence) == 4
+    assert confidence >= FieldConfidence.CERTAIN
+    assert confidence > FieldConfidence.MEDIUM
+    assert confidence <= FieldConfidence.CERTAIN
+    assert not confidence < FieldConfidence.CERTAIN
 
-    assert date_field.locations, "date field should expose locations"
-    location = date_field.locations[0]
-    assert location is not None
-    assert location.page == 0
+    locations = field_simple_string.locations
+    assert len(locations) == 1
+    location = locations[0]
 
     polygon = location.polygon
-    assert polygon is not None
-    assert len(polygon[0]) == 2
+    coords = list(polygon)
+    assert len(coords) == 4
+    top_x = coords[0].x
+    assert top_x == 0.0
 
-    assert polygon[0].x == 0.948979073166918
-    assert polygon[0].y == 0.23097924535067715
+    center = polygon.centroid
+    assert center.x == pytest.approx(0.5, abs=0.00001)
 
-    assert polygon[1][0] == 0.85422
-    assert polygon[1][1] == 0.230072
-
-    assert polygon[2][0] == 0.8540899268330819
-    assert polygon[2][1] == 0.24365775464932288
-
-    assert polygon[3][0] == 0.948849
-    assert polygon[3][1] == 0.244565
-
-    assert str(date_field.confidence) == "Medium"
-    assert int(date_field.confidence) == 2
-    assert date_field.confidence == FieldConfidence.MEDIUM
-    assert date_field.confidence >= FieldConfidence.MEDIUM
-    assert date_field.confidence <= FieldConfidence.MEDIUM
-    assert date_field.confidence >= FieldConfidence.LOW
-    assert date_field.confidence > FieldConfidence.LOW
-    assert date_field.confidence <= FieldConfidence.HIGH
-    assert date_field.confidence < FieldConfidence.HIGH
+    page_index = location.page
+    assert page_index == 0
 
 
 @pytest.mark.v2
-def test_text_context_field_is_false() -> None:
-    json_sample, _ = get_product_samples(
-        product="extraction/financial_document", file_name="complete"
-    )
-    response = ExtractionResponse(json_sample)
-    assert isinstance(response.inference.active_options, InferenceActiveOptions)
-    assert response.inference.active_options.text_context is False
+def test_rst_output_must_be_valid():
+    """RST output is valid."""
+    response = _load_response("standard_field_types.json")
+    rst_path = V2_PRODUCT_PATH / "extraction" / "standard_field_types.rst"
+    assert str(response) == rst_path.read_text(encoding="utf-8")
 
 
 @pytest.mark.v2
-def test_text_context_field_is_true() -> None:
-    with open(V2_PRODUCT_PATH / "extraction" / "text_context_enabled.json") as file:
-        json_sample = json.load(file)
-    response = ExtractionResponse(json_sample)
-    assert isinstance(response.inference.active_options, InferenceActiveOptions)
-    assert response.inference.active_options.text_context is True
+def test_raw_text_when_activated_must_expose_properties():
+    """Raw texts option is parsed and exposed."""
+    response = _load_response("raw_texts.json")
+    inference = response.inference
+    assert isinstance(inference, ExtractionInference)
+
+    active_options = inference.active_options
+    assert isinstance(active_options, InferenceActiveOptions)
+    assert active_options.rag is False
+    assert active_options.raw_text is True
+    assert active_options.polygon is False
+    assert active_options.confidence is False
+    assert active_options.text_context is False
+    assert active_options.data_schema.replace is False
+
+    assert inference.result.rag is None
+
+    raw_text = inference.result.raw_text
+    assert isinstance(raw_text, RawText)
+    assert len(raw_text.pages) == 2
+
+    for page in raw_text.pages:
+        assert isinstance(page, RawTextPage)
+        assert page.content is not None
+        assert len(page.content) > 0
+
+    first = raw_text.pages[0]
+    assert first.content == "This is the raw text of the first page..."
+
+
+@pytest.mark.v2
+def test_rag_when_matched_must_expose_properties():
+    """RAG metadata is exposed when matched."""
+    response = _load_response("rag_matched.json")
+    inference = response.inference
+    assert isinstance(inference, ExtractionInference)
+
+    rag = inference.result.rag
+    assert isinstance(rag, RAGMetadata)
+    assert rag.retrieved_document_id == "12345abc-1234-1234-1234-123456789abc"
+    assert inference.active_options.rag is True
+
+
+@pytest.mark.v2
+def test_rag_when_not_matched_must_expose_properties():
+    """RAG metadata is exposed when not matched."""
+    response = _load_response("rag_not_matched.json")
+    inference = response.inference
+    assert isinstance(inference, ExtractionInference)
+
+    rag = inference.result.rag
+    assert isinstance(rag, RAGMetadata)
+    assert rag.retrieved_document_id is None
+    assert inference.active_options.rag is True
+
+
+@pytest.mark.v2
+def test_text_context_must_be_present_and_true():
+    """Text context is present and true when enabled."""
+    resp = _load_response("text_context_enabled.json")
+    inference = resp.inference
+    assert isinstance(inference, ExtractionInference)
+    assert inference.active_options.text_context is True
+
+
+@pytest.mark.v2
+def test_data_schema_must_be_present_and_true():
+    """Data schema is present and true when enabled."""
+    resp = _load_response("data_schema_replace.json")
+    inference = resp.inference
+    assert isinstance(inference, ExtractionInference)
+    fields = inference.result.fields
+    assert fields.get_simple_field("test_replace").string_value == "a test value"
+
+    assert inference.active_options.data_schema.replace is True
