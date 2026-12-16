@@ -542,3 +542,62 @@ def test_data_schema_must_be_present_and_true():
     assert fields.get_simple_field("test_replace").string_value == "a test value"
 
     assert inference.active_options.data_schema.replace is True
+
+
+@pytest.mark.v2
+def test_postprocessing_all_filled_must_deserialize_successfully():
+    """Computed fields deserialize successfully when all are filled."""
+    response = _load_response("postprocessing/response_all_filled.json")
+    inference = response.inference
+    assert isinstance(inference, ExtractionInference)
+
+    computed_fields = inference.result.computed_fields
+    assert computed_fields is not None
+    assert len(computed_fields) == 5
+    assert computed_fields.get_simple_field("is_adult").value is True
+    assert (
+        computed_fields.get_simple_field("complete_address").value
+        == "123 ANY STREET, TORONTO, ON, MOM OMO, Canada"
+    )
+    assert computed_fields.get_simple_field("days_valid").value == -924.0
+    assert len(computed_fields.get_list_field("given_names_list").items) == 2
+
+    holder = computed_fields.get_object_field("holder")
+    assert holder is not None
+    assert len(holder.get_list_field("given_names").items) == 2
+    assert holder.get_list_field("given_names").simple_items[0].value == "JANE"
+    assert holder.get_simple_field("surnames").value == "DOE"
+    assert holder.get_simple_field("date_of_birth").value == "1975-11-20"
+    assert holder.get_simple_field("age").value == 51.0
+    assert (
+        holder.get_object_field("details").get_simple_field("city").value == "TORONTO"
+    )
+
+    rst_path = (
+        V2_PRODUCT_PATH / "extraction" / "postprocessing" / "response_all_filled.rst"
+    )
+    assert str(response) == rst_path.read_text(encoding="utf-8")
+
+
+@pytest.mark.v2
+def test_postprocessing_one_error_must_expose_error_details():
+    """Computed field error details are exposed."""
+    response = _load_response("postprocessing/response_errors.json")
+    inference = response.inference
+    assert isinstance(inference, ExtractionInference)
+
+    computed_fields = inference.result.computed_fields
+    assert computed_fields is not None
+    assert len(computed_fields) == 5
+
+    error_field = computed_fields.get_simple_field("complete_address")
+    assert error_field.value is None
+    assert error_field.error is not None
+    assert error_field.error.code == "input_error"
+    assert "no populated components" in error_field.error.message
+
+    holder_field = computed_fields.get_object_field("holder")
+    assert len(holder_field.fields) == 0
+    assert holder_field.error is not None
+    assert holder_field.error.code == "computation_failed"
+    assert holder_field.error.message == "Failed to compute object fields."

@@ -6,6 +6,7 @@ Inference V2
     :maxdepth: 3
 
     ./field
+    ./postprocessing
 
 
 Base Inference

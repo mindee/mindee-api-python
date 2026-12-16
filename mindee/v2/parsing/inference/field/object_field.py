@@ -27,7 +27,10 @@ class ObjectField(BaseField):
         out_str = ""
         indent = " " * self._indent_level
         for field_key, field_value in self.fields.items():
-            out_str += f"\n{indent}  :{field_key}: {field_value if field_value else ''}"
+            final_value = f"{field_value}"
+            if field_value.field_type == FieldType.SIMPLE and final_value:
+                final_value = f" {final_value}"
+            out_str += f"\n{indent}  :{field_key}:{final_value}"
         return out_str
 
     def multi_str(self) -> str:
