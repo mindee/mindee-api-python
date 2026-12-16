@@ -34,6 +34,8 @@ class AnnotatedBaseField(StringDataClass):
     guidelines: str | None = None
     """Guidelines or instructions for processing this field."""
 
+    # Python-specific: subclasses register themselves so that this module never
+    # imports them at runtime, which would be a circular import.
     _registry: ClassVar[dict[str, type[AnnotatedFieldsType]]] = {}
 
     def __post_init__(self, raw_response: StringDict):

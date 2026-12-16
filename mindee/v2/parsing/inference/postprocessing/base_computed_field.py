@@ -33,6 +33,8 @@ class BaseComputedField:
 
     _field_type: ComputedFieldType
 
+    # Python-specific: subclasses register themselves so that this module never
+    # imports them at runtime, which would be a circular import.
     _registry: ClassVar[dict[str, type[ComputedFieldsType]]] = {}
 
     def __init__(self, field_type: ComputedFieldType, raw_response: StringDict) -> None:
