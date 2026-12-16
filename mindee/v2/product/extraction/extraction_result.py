@@ -28,4 +28,6 @@ class ExtractionResult:
 
     def __str__(self) -> str:
         out_str = f"Fields\n======{self.fields}"
+        if self.computed_fields:
+            out_str += f"\n\nComputed Fields\n===============\n{self.computed_fields}"
         return out_str

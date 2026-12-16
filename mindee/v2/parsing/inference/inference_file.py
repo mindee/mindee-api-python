@@ -23,7 +23,7 @@ class InferenceFile:
         return (
             f"File\n===="
             f"\n:Name: {self.name}"
-            f"\n:Alias:{self.alias if self.alias else ''}"
+            f"\n:Alias:{f' {self.alias}' if self.alias else ''}"
             f"\n:Page Count: {self.page_count}"
             f"\n:MIME Type: {self.mime_type}"
         )
