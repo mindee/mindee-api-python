@@ -44,7 +44,7 @@ def _test_object_sub_field_simple_string(
 
 
 @pytest.mark.v2
-def test_financial_document_when_empty_must_have_valid_properties():
+def test_financial_document_when_empty_has_valid_properties():
     """All properties are valid."""
     response = _load_response("financial_document/blank.json")
     fields = response.inference.result.fields
@@ -75,7 +75,7 @@ def test_financial_document_when_empty_must_have_valid_properties():
 
 
 @pytest.mark.v2
-def test_financial_document_when_complete_must_have_valid_properties():
+def test_financial_document_when_complete_has_valid_properties():
     """Every exposed property is valid and consistent."""
     response = _load_response("financial_document/complete.json")
     inference = response.inference
@@ -140,7 +140,7 @@ def test_financial_document_when_complete_must_have_valid_properties():
 
 
 @pytest.mark.v2
-def test_financial_document_with_coordinates_must_expose_polygon_and_confidence_comparisons():
+def test_financial_document_with_coordinates_exposes_polygon_and_confidence_comparisons():
     """Exposes polygon coordinates and confidence comparisons."""
     response = _load_response("financial_document/complete_with_coordinates.json")
     assert response.inference is not None
@@ -180,7 +180,7 @@ def test_financial_document_with_coordinates_must_expose_polygon_and_confidence_
 
 
 @pytest.mark.v2
-def test_deep_nested_fields_must_expose_correct_types():
+def test_deep_nested_fields_are_typed_correctly():
     """All nested structures are typed correctly."""
     response = _load_response("deep_nested_fields.json")
     inference = response.inference
@@ -231,7 +231,7 @@ def test_deep_nested_fields_must_expose_correct_types():
 
 
 @pytest.mark.v2
-def test_standard_field_types_must_expose_file_values():
+def test_standard_field_types_exposes_file_properties():
     """File properties are exposed."""
     response = _load_response("standard_field_types.json")
     inference = response.inference
@@ -246,7 +246,7 @@ def test_standard_field_types_must_expose_file_values():
 
 
 @pytest.mark.v2
-def test_standard_field_types_must_expose_simple_field_values():
+def test_standard_field_types_recognises_simple_fields():
     """Simple fields are recognised."""
     response = _load_response("standard_field_types.json")
     inference = response.inference
@@ -312,7 +312,7 @@ def test_standard_field_types_must_expose_simple_field_values():
 
 
 @pytest.mark.v2
-def test_standard_field_types_must_expose_simple_list_field_values():
+def test_standard_field_types_recognises_simple_list_fields():
     """Simple list fields are recognised."""
     response = _load_response("standard_field_types.json")
     inference = response.inference
@@ -349,7 +349,7 @@ def test_standard_field_types_must_expose_simple_list_field_values():
 
 
 @pytest.mark.v2
-def test_standard_field_types_must_expose_object_field_values():
+def test_standard_field_types_recognises_object_fields():
     """Simple / object / list variants are recognised."""
     response = _load_response("standard_field_types.json")
     inference = response.inference
@@ -379,7 +379,7 @@ def test_standard_field_types_must_expose_object_field_values():
 
 
 @pytest.mark.v2
-def test_standard_field_types_must_expose_object_list_field_values():
+def test_standard_field_types_recognises_object_list_fields():
     """Object list fields are recognised."""
     response = _load_response("standard_field_types.json")
     inference = response.inference
@@ -423,7 +423,7 @@ def test_standard_field_types_must_expose_object_list_field_values():
 
 
 @pytest.mark.v2
-def test_standard_field_types_must_have_locations():
+def test_standard_field_types_exposes_usable_confidence_and_locations():
     """Confidence and locations are usable."""
     response = _load_response("standard_field_types.json")
     inference = response.inference
@@ -459,7 +459,7 @@ def test_standard_field_types_must_have_locations():
 
 
 @pytest.mark.v2
-def test_rst_output_must_be_valid():
+def test_rst_output_is_valid():
     """RST output is valid."""
     response = _load_response("standard_field_types.json")
     rst_path = V2_PRODUCT_PATH / "extraction" / "standard_field_types.rst"
@@ -467,7 +467,7 @@ def test_rst_output_must_be_valid():
 
 
 @pytest.mark.v2
-def test_raw_text_when_activated_must_expose_properties():
+def test_raw_text_when_activated_is_parsed_and_exposed():
     """Raw texts option is parsed and exposed."""
     response = _load_response("raw_texts.json")
     inference = response.inference
@@ -498,7 +498,7 @@ def test_raw_text_when_activated_must_expose_properties():
 
 
 @pytest.mark.v2
-def test_rag_when_matched_must_expose_properties():
+def test_rag_when_matched_exposes_metadata():
     """RAG metadata is exposed when matched."""
     response = _load_response("rag_matched.json")
     inference = response.inference
@@ -511,7 +511,7 @@ def test_rag_when_matched_must_expose_properties():
 
 
 @pytest.mark.v2
-def test_rag_when_not_matched_must_expose_properties():
+def test_rag_when_not_matched_exposes_metadata():
     """RAG metadata is exposed when not matched."""
     response = _load_response("rag_not_matched.json")
     inference = response.inference
@@ -524,7 +524,7 @@ def test_rag_when_not_matched_must_expose_properties():
 
 
 @pytest.mark.v2
-def test_text_context_must_be_present_and_true():
+def test_text_context_when_enabled_is_present_and_true():
     """Text context is present and true when enabled."""
     resp = _load_response("text_context_enabled.json")
     inference = resp.inference
@@ -533,7 +533,7 @@ def test_text_context_must_be_present_and_true():
 
 
 @pytest.mark.v2
-def test_data_schema_must_be_present_and_true():
+def test_data_schema_when_enabled_is_present_and_true():
     """Data schema is present and true when enabled."""
     resp = _load_response("data_schema_replace.json")
     inference = resp.inference
@@ -545,7 +545,7 @@ def test_data_schema_must_be_present_and_true():
 
 
 @pytest.mark.v2
-def test_postprocessing_all_filled_must_deserialize_successfully():
+def test_postprocessing_when_all_filled_deserializes_computed_fields():
     """Computed fields deserialize successfully when all are filled."""
     response = _load_response("postprocessing/response_all_filled.json")
     inference = response.inference
@@ -580,7 +580,7 @@ def test_postprocessing_all_filled_must_deserialize_successfully():
 
 
 @pytest.mark.v2
-def test_postprocessing_one_error_must_expose_error_details():
+def test_postprocessing_when_one_error_exposes_error_details():
     """Computed field error details are exposed."""
     response = _load_response("postprocessing/response_errors.json")
     inference = response.inference
