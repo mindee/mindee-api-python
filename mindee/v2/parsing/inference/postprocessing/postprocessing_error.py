@@ -5,11 +5,15 @@ class PostprocessingError:
     """Error produced during postprocessing execution."""
 
     code: str
-    """Postprocessing error code."""
+    """A machine-readable code specific to the occurrence of the problem."""
 
-    message: str
-    """Postprocessing error message."""
+    title: str
+    """A short, human-readable summary of the problem."""
+
+    detail: str
+    """A human-readable explanation specific to the occurrence of the problem."""
 
     def __init__(self, raw_response: StringDict) -> None:
         self.code = raw_response["code"]
-        self.message = raw_response["message"]
+        self.title = raw_response["title"]
+        self.detail = raw_response["detail"]

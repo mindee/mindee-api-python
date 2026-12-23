@@ -593,11 +593,13 @@ def test_postprocessing_one_error_must_expose_error_details():
     error_field = computed_fields.get_simple_field("complete_address")
     assert error_field.value is None
     assert error_field.error is not None
-    assert error_field.error.code == "input_error"
-    assert "no populated components" in error_field.error.message
+    assert error_field.error.code == "POSTPROC-001"
+    assert error_field.error.title == "Postprocessing Input Error"
+    assert "no populated components" in error_field.error.detail
 
     holder_field = computed_fields.get_object_field("holder")
     assert len(holder_field.fields) == 0
     assert holder_field.error is not None
-    assert holder_field.error.code == "computation_failed"
-    assert holder_field.error.message == "Failed to compute object fields."
+    assert holder_field.error.code == "POSTPROC-002"
+    assert holder_field.error.title == "Postprocessing Execution Error"
+    assert "compute object" in holder_field.error.detail
