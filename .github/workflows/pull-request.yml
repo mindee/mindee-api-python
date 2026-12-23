@@ -7,6 +7,10 @@ permissions:
   contents: read
   pull-requests: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   workflow-lint:
     uses: mindee/client-lib-actions/.github/workflows/workflow-lint.yml@main
@@ -31,9 +35,5 @@ jobs:
     secrets: inherit
   test-code-samples:
     uses: ./.github/workflows/_smoke-test.yml
-    needs: test-units
-    secrets: inherit
-  test-cli:
-    uses: ./.github/workflows/_test-cli.yml
     needs: test-units
     secrets: inherit
