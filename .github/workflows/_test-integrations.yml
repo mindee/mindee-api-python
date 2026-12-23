@@ -30,6 +30,7 @@ jobs:
         os:
           - "ubuntu-22.04"
           - "windows-2022"
+          - "macos-latest"
         python-version:
           - "3.10"
           - "3.14"
@@ -59,6 +60,16 @@ jobs:
     - name: Run Integration Testing
       run: |
         pytest --cov mindee -n 2 -m integration
+
+    - name: Test V1 CLI
+      shell: sh
+      run: |
+        ./tests/test_v1_cli.sh ./tests/data/file_types/pdf/blank_1.pdf python
+
+    - name: Test V2 CLI
+      shell: sh
+      run: |
+        ./tests/test_v2_cli.sh ./tests/data/file_types/pdf/blank_1.pdf python
 
     - name: Notify Slack Action on Failure
       uses: ravsamhq/notify-slack-action@2.5.0
